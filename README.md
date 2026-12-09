@@ -14,6 +14,7 @@ The interface supports English and Russian, with English as the default. The app
 - Switch between English and Russian; the chosen language and theme are remembered in the browser.
 - Keep data in PostgreSQL between application restarts.
 - See an error message if an application cannot be saved or deleted.
+- Run as a Windows desktop app from a single executable with a system tray icon and file logging.
 
 ## Tech stack
 
@@ -25,7 +26,7 @@ The interface supports English and Russian, with English as the default. The app
 
 ```text
 JobTracker/
-├── JobTracker.Api/       # ASP.NET Core API and EF Core migrations
+├── JobTracker.Api/       # ASP.NET Core API, EF Core migrations, and schema.sql
 ├── job-tracker-web/      # React/Vite frontend
 ├── .gitignore
 └── README.md
@@ -37,6 +38,7 @@ JobTracker/
 - [Node.js](https://nodejs.org/) compatible with the version of Vite used by the frontend
 - [PostgreSQL](https://www.postgresql.org/download/) running locally
 - The EF Core command-line tool, `dotnet-ef`, with a version compatible with the project's EF Core packages
+- To run the prebuilt Windows build instead, only PostgreSQL is required — see [Windows build](#windows-build)
 
 The commands below use **Windows PowerShell**. On macOS or Linux, use `npm` instead of `npm.cmd` for frontend commands.
 
@@ -76,6 +78,8 @@ If the tool is already installed, check its version with `dotnet ef --version` a
 dotnet ef database update -- --environment Development
 ```
 
+Alternatively, run `JobTracker.Api/schema.sql` on the database in pgAdmin (Query Tool → open the file → Execute). This creates the same tables without the .NET CLI tools.
+
 ### 4. Start the API
 
 From the `JobTracker.Api` folder:
@@ -104,6 +108,30 @@ Open the **Local** address printed by Vite, normally `http://localhost:5173`. Ke
 
 The frontend development server proxies `/api` requests to `http://localhost:5187`. If the API runs on a different port, update the proxy target in `job-tracker-web/vite.config.js`. If port 5173 is occupied, Vite may offer another local frontend port.
 
+## Windows build
+
+A ready-to-run Windows build is available on the [Releases](https://github.com/SuPF1RE/JobTracker/releases) page. It runs as a single `JobTracker.exe` without a console window: the app opens in the browser and an icon appears in the system tray (right-click → Exit). Logs are written to the `logs` folder next to the executable.
+
+Setup: create a PostgreSQL database `jobtracker` and run `schema.sql` from the archive on it, copy `appsettings.Production.example.json` to `appsettings.Production.json` and enter your password, then run `JobTracker.exe`.
+
+### Building the executable yourself
+
+1. Build the frontend and copy the contents of `job-tracker-web/dist` into `JobTracker.Api/wwwroot`:
+
+   ```powershell
+   cd job-tracker-web
+   npm.cmd run build
+   ```
+
+2. Create `JobTracker.Api/appsettings.Production.json` with the same connection string as in *Run locally* (see the example file in the release). The file is excluded from Git.
+
+3. Publish:
+
+   ```powershell
+   cd JobTracker.Api
+   dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o C:\JobTracker-app
+   ```
+
 ## API overview
 
 | Method | Endpoint | Description |
@@ -121,6 +149,8 @@ An application contains a company, position, and status, as well as an optional 
 - **Database connection or migration errors:** check the database name, port, username, and password in your local User Secrets. Do not share credentials when asking for help.
 - **The API port is already in use:** stop the process using the port or choose another port and update the frontend proxy target.
 - **Vite uses another port:** open the actual `Local` address printed in its terminal.
+- **The Windows build does not load applications:** check that `appsettings.Production.json` exists next to `JobTracker.exe` and contains the correct password, then look at the latest file in the `logs` folder.
+- **Starting `JobTracker.exe` again only opens the browser:** JobTracker is already running. Use the tray icon to open it or to exit.
 
 ## Security note
 
