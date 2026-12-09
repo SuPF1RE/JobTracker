@@ -13,3 +13,5 @@ dist/
 !.env.example
 *.log
 .vscode/
+appsettings.Production.json
+JobTracker.Api/wwwroot/
